@@ -263,7 +263,9 @@ svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;st
 .hist .quoi span{display:block;font-size:12px;color:var(--sourd);font-weight:500;margin-top:2px}
 .poubelle{width:40px;height:40px;border-radius:10px;color:var(--sourd);display:grid;place-items:center;flex:none}
 .poubelle svg{width:19px;height:19px}
-#v-classement .barre{background:linear-gradient(to top,var(--brume) 72%,rgba(238,243,255,0));margin-top:16px}
+#v-classement .barre{background:linear-gradient(to top,var(--brume) 72%,rgba(238,243,255,0));margin-top:16px;display:flex;gap:10px}
+.btn-partage{width:56px;min-height:56px;flex:none;border-radius:16px;border:2px solid var(--bleu);color:var(--bleu);background:var(--blanc);display:grid;place-items:center}
+#v-fin .duo-fin{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tourne svg{animation:tourne 1s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--nuit);color:var(--blanc);padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;z-index:40;animation:fondu .2s;width:max-content;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 24px -10px rgba(0,25,74,.6);pointer-events:none}
@@ -290,6 +292,7 @@ svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;st
   <symbol id="i-enreg" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></symbol>
   <symbol id="i-maj" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-poubelle" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-partager" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3"/></symbol>
   <symbol id="i-suite" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-drapeau" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
   <symbol id="i-couronne" viewBox="-4 -4 72 54"><path d="M6 16l13 11L32 6l13 21 13-11-5 24H11z" style="fill:var(--ambre);stroke:var(--nuit)" stroke-width="3.5" stroke-linejoin="round"/><circle cx="6" cy="14" r="5" style="fill:var(--ambre);stroke:var(--nuit)" stroke-width="3"/><circle cx="32" cy="5" r="5" style="fill:var(--ambre);stroke:var(--nuit)" stroke-width="3"/><circle cx="58" cy="14" r="5" style="fill:var(--ambre);stroke:var(--nuit)" stroke-width="3"/><circle cx="32" cy="30" r="4" style="fill:var(--nuit)"/></symbol>
@@ -369,7 +372,10 @@ svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;st
   </div>
   <div class="fin-actions" id="fa-general" hidden>
     <button class="cta clair" id="retour-classement" type="button">Retour au classement</button>
-    <button class="secondaire" id="modifier-date" type="button" hidden>Modifier la date</button>
+    <div class="duo-fin">
+      <button class="secondaire" id="partager-fin" type="button">Partager</button>
+      <button class="secondaire" id="modifier-date" type="button" hidden>Modifier la date</button>
+    </div>
   </div>
   <svg class="logo" role="img" aria-label="Fondation Daniel &amp; Nina Carasso"><use href="#logo-carasso"/></svg>
 </section>
@@ -417,6 +423,7 @@ svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;st
     <ul class="hist" id="cl-hist"></ul>
   </section>
   <footer class="barre">
+    <button class="btn-partage" id="partager-cl" type="button" aria-label="Partager le lien de ce classement"><svg class="ico"><use href="#i-partager"/></svg></button>
     <button class="cta" id="decerner" type="button"><svg class="ico" viewBox="0 0 64 64" style="fill:currentColor;stroke:none"><use href="#i-trophee"/></svg>Décerner un vainqueur</button>
   </footer>
 </section>
@@ -563,6 +570,65 @@ function classement() {
   });
 }
 
+/* ---------- adresses par écran (#classement/…, #vainqueur/…, #partie/…, #accueil) ---------- */
+function codePeriode() {
+  const p = periode();
+  if (p.type === "mois") return p.mois;
+  if (p.type === "annee") return p.annee;
+  if (p.type === "dates") return bornes().join("_");
+  return "tout";
+}
+function routeCourante() {
+  if (etat.vue === "classement") return `classement/${etat.vueCl}/${codePeriode()}`;
+  if (etat.vue === "fin" && etat.finMode === "archive") return "partie/" + etat.partieVue;
+  if (etat.vue === "fin" && etat.finMode === "general") return `vainqueur/${etat.vueCl}/${codePeriode()}`;
+  return "";   // accueil, partie en cours et fin de partie non enregistrée : propres à l'appareil
+}
+function majAdresse() {
+  const h = routeCourante();
+  try { history.replaceState(null, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) {}
+}
+function appliquerParams(vue, code) {
+  if (vue === "points" || vue === "moyenne") etat.vueCl = vue;
+  if (!code) return;
+  const p = periode(), m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(code);
+  if (code === "tout") p.type = "tout";
+  else if (/^\d{4}-\d{2}$/.test(code)) { p.type = "mois"; p.mois = code; }
+  else if (/^\d{4}$/.test(code)) { p.type = "annee"; p.annee = code; }
+  else if (m) { p.type = "dates"; p.du = m[1]; p.au = m[2]; }
+}
+async function suivreRoute() {
+  let h = "";
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  const [ecran, a, b] = h.split("/");
+  if (ecran === "accueil") { montrer("accueil"); return true; }
+  if (ecran === "classement") { appliquerParams(a, b); montrer("classement"); chargerClassement(); return true; }
+  if (ecran === "vainqueur") {
+    appliquerParams(a, b);
+    if (!donnees) { montrer("classement"); await chargerClassement(); }
+    if (classementGeneral(etat.vueCl).length) { etat.finMode = "general"; montrer("fin"); } else montrer("classement");
+    return true;
+  }
+  if (ecran === "partie" && a) {
+    const existe = () => partiesToutes().some(x => x.id === a);
+    if (!existe()) { montrer("classement"); await chargerClassement(); }
+    if (!existe()) { if (etat.vue !== "classement") montrer("classement"); toast("Cette partie n'est plus dans le classement général."); return true; }
+    etat.finMode = "archive"; etat.partieVue = a; montrer("fin");
+    return true;
+  }
+  return false;
+}
+async function partager(titre) {
+  const url = location.href;
+  try { if (navigator.share) { await navigator.share({title: titre, url}); return; } }
+  catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("Lien copié : colle-le dans ton message."); return; } catch (e) {}
+  const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  t.remove();
+  toast(ok ? "Lien copié : colle-le dans ton message." : "Copie impossible : " + url, ok ? 3200 : 9000);
+}
+
 /* ---------- vues ---------- */
 function montrer(vue) {
   etat.vue = vue;
@@ -573,6 +639,7 @@ function montrer(vue) {
   if (vue === "partie") rendrePartie();
   if (vue === "fin") rendreFin();
   if (vue === "classement") rendreClassement();
+  majAdresse();
   sauver();
 }
 
@@ -678,6 +745,7 @@ function rendreFin() {
   $("#fa-partie").hidden = general;
   $("#fa-general").hidden = !general;
   $("#modifier-date").hidden = mode !== "archive";
+  $(".duo-fin").style.gridTemplateColumns = mode === "archive" ? "1fr 1fr" : "1fr";
   if (mode === "archive") {
     const pa = partiesToutes().find(x => x.id === etat.partieVue);
     if (!pa) return montrer("classement");
@@ -879,6 +947,7 @@ function rendreClassement() {
       <button class="poubelle" type="button" data-effacer="${esc(pa.id)}" aria-label="Supprimer la partie de ${esc(pa.jeu)} du ${esc(date)}"><svg class="ico"><use href="#i-poubelle"/></svg></button></li>`;
   }).join("") + (parties.length > 6 ? `<li><button class="lien" id="voir-tout" type="button">${voirTout ? "Afficher moins" : `Afficher les ${parties.length} parties`}</button></li>` : "");
   $("#decerner").disabled = !g.length;
+  if (etat.vue === "classement") majAdresse();
 }
 
 function majBoutonEnreg() {
@@ -1045,6 +1114,8 @@ document.addEventListener("click", e => {
       $("#td-mdp").value = ""; $("#td-erreur").hidden = true;
       return ouvrir($("#t-date"), $("#td-date"));
     }
+    case "partager-cl": return partager("JEUX-DI ! · Classement général");
+    case "partager-fin": return partager(etat.finMode === "archive" ? "JEUX-DI ! · " + $("#f-jeu").textContent : "JEUX-DI ! · Classement général");
     case "retour-classement": montrer("classement"); if (etat.finMode === "archive") window.scrollTo(0, scrollClassement); return;
     case "tp-plus": case "tp-moins": case "tp-fixer": {
       const v = valeurSaisie(); if (v === null || cible === null) { $("#tp-val").focus(); return; }
@@ -1140,8 +1211,14 @@ function demarrer(data) {
   if ((etat.vue === "partie" || (etat.vue === "fin" && etat.finMode === "partie")) && etat.choisis.length < 2) etat.vue = "accueil";
   if (etat.vue === "fin" && etat.finMode !== "partie" && !donnees) etat.vue = "classement";
   majJeuxConnus();
-  montrer(etat.vue);
-  if (etat.vue === "classement" || (API && !donnees)) chargerClassement();
+  addEventListener("hashchange", () => { if (location.hash.slice(1) !== routeCourante()) suivreRoute(); });
+  suivreRoute().then(suivi => {
+    if (suivi) return;
+    // without a screen in the link: home, unless a game is under way on this device
+    if (etat.vue === "classement" || (etat.vue === "fin" && etat.finMode !== "partie")) etat.vue = "accueil";
+    montrer(etat.vue);
+    if (etat.vue === "classement" || (API && !donnees)) chargerClassement();
+  });
 }
 window.claude?.hot?.snapshot?.(() => etat);
 window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data ?? {});
